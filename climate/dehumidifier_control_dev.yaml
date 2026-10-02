@@ -59,10 +59,11 @@ blueprint:
         override_device_hygrostat:
           name: Bypass the Device's Own Humidity Control
           description: >
-            Sets the device's own target humidity to its lowest value whenever
-            the automation turns it on. The device then does not stop by itself
-            and only the room humidity sensor decides. Useful when the device
-            measures in its own dry exhaust air and stops too early.
+            Sets the device's own target humidity to its lowest value, so the
+            device does not stop by itself and only the room humidity sensor
+            decides. Useful when the device measures in its own dry exhaust air
+            and stops too early. The target is sent 5 seconds after switching
+            on, and only if it is not at the lowest value yet.
             Default: off.
           default: false
           selector:
@@ -620,8 +621,20 @@ action:
           - action: humidifier.turn_on
             target:
               entity_id: !input humidifier_entity
-          - if: "{{ _override_device_hygrostat }}"
+          # Only send a new target humidity when it is not at the minimum yet. Some integrations
+          # send the whole device state with every command: a target sent before the device has
+          # processed "on" would switch it off again, so wait until it reports "on" plus 5 s.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ _override_device_hygrostat
+                     and state_attr(_humidifier_id, 'humidity')
+                         != state_attr(_humidifier_id, 'min_humidity') }}
             then:
+              - wait_template: "{{ is_state(_humidifier_id, 'on') }}"
+                timeout: "00:00:10"
+                continue_on_timeout: false
+              - delay: "00:00:05"
               - action: humidifier.set_humidity
                 target:
                   entity_id: !input humidifier_entity

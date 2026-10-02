@@ -125,7 +125,7 @@ The "please ventilate" actions run once when the recommendation starts. After a 
       {{ drying_potential }} percentage points.
 ```
 
-**Device hygrostat:** many dehumidifiers measure humidity in their own, already dried air stream and stop too early. With "Bypass the Device's Own Humidity Control" the automation sets the device's target humidity to its minimum whenever it turns the device on, so only the room sensor decides when it stops.
+**Device hygrostat:** many dehumidifiers measure humidity in their own, already dried air stream and stop too early. With "Bypass the Device's Own Humidity Control" the automation sets the device's target humidity to its minimum, so only the room sensor decides when it stops. The target is sent only if it is not at the minimum yet, and only after the device reports "on" plus 5 seconds: some integrations send the whole device state with every command, and a target sent too early would switch the device off again.
 
 ## 4. Ventilating in practice
 
